@@ -20,10 +20,26 @@ namespace StudentMvcLab.Controllers
         }
 
         // GET: Courses
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(string? searchString, int? departmentId)
         {
-            var applicationDbContext = _context.Courses.Include(c => c.Department);
-            return View(await applicationDbContext.ToListAsync());
+            var query = _context.Courses
+                .Include(c => c.Department)
+                .Include(c => c.Enrollments)
+                .AsQueryable();
+
+            if (!string.IsNullOrWhiteSpace(searchString))
+            {
+                query = query.Where(c => c.Title.Contains(searchString));
+            }
+
+            if (departmentId.HasValue)
+            {
+                query = query.Where(c => c.DepartmentId == departmentId.Value);
+            }
+
+            ViewBag.Departments = new SelectList(await _context.Departments.ToListAsync(), "Id", "Name", departmentId);
+            ViewBag.CurrentSearch = searchString;
+            return View(await query.ToListAsync());
         }
 
         // GET: Courses/Details/5
